@@ -136,7 +136,7 @@ footer { color: var(--text-3); font-size: 12px; padding: 24px 0 48px; }
     <nav class="chips" aria-label="섹션">
       <a href="#s1">개요</a><a href="#s2">차트</a><a href="#s3">사업·수주</a><a href="#s4">섹터</a>
       <a href="#s5">실적</a><a href="#s6">산업</a><a href="#s7">BM</a><a href="#s8">뉴스·공시</a>
-      <a href="#s9">리스크</a><a href="#s10">투자논리</a><a href="#s11">재무</a>
+      <a href="#s9">리스크</a><a href="#s10">투자논리</a><a href="#s11">재무</a><a href="#s12">ETF·수급</a>
     </nav>
   </div>
 </header>
@@ -222,6 +222,11 @@ footer { color: var(--text-3); font-size: 12px; padding: 24px 0 48px; }
       <div><h3>현금흐름 (연간)</h3><div class="table-wrap"><table class="num" id="cf-table"></table></div></div>
     </div>
     <div class="ai" data-ai="financial" style="margin-top:16px"></div>
+  </section>
+
+  <section class="card" id="s12"><h2><span class="no">12</span>ETF · 수급<span class="sub" id="s12-sub"></span></h2>
+    <div id="etf-body"></div>
+    <div class="ai" data-ai="flows" style="margin-top:16px"></div>
   </section>
 
   <section class="card" id="ai-sources" style="font-size:13px"></section>
@@ -327,7 +332,7 @@ function niceStep(raw) {
 }
 
 // ---------- 화면 그리기 ----------
-let D, A;
+let D, A, E;
 
 async function load() {
   const index = await fetch("data/index.json", { cache: "no-cache" }).then(r => r.json());
@@ -337,6 +342,7 @@ async function load() {
   pick.onchange = () => { location.search = "?code=" + pick.value; };
   D = await fetch(`data/${want}.json`, { cache: "no-cache" }).then(r => r.json());
   A = await fetch(`data/analysis/${want}.json`, { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  E = await fetch(`data/etf/${want}.json`, { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null);
   render();
 }
 
@@ -419,14 +425,72 @@ function render() {
   document.querySelectorAll("[data-ai]").forEach(el => {
     const key = el.dataset.ai, txt = A?.sections?.[key];
     if (txt) el.innerHTML = (key === "thesis" && A.verdict ? `<div class="verdict">${md(A.verdict)}</div>` : "") + md(txt);
-    else if (key !== "financial") el.innerHTML = `<div class="placeholder">AI 분석이 아직 작성되지 않았어요. Claude에게 "${esc(meta.name)} 분석 업데이트"를 요청하면 채워져요.</div>`;
+    else if (key !== "financial" && key !== "flows") el.innerHTML = `<div class="placeholder">AI 분석이 아직 작성되지 않았어요. Claude에게 "${esc(meta.name)} 분석 업데이트"를 요청하면 채워져요.</div>`;
   });
+
+  etfSection();
 
   if (A?.sources?.length) {
     $("#ai-sources").innerHTML = `<h3>AI 분석 참고 자료</h3><div class="foot" style="margin:0 0 8px">${esc(A.basis || "")}</div><ul class="list">` +
       A.sources.map(x => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</li>`).join("") + "</ul>";
   }
-  $("#footer").innerHTML = `자료: 금융감독원 OpenDART, 한국거래소 KRX Open API · 재무제표 기준 ${meta.fs_div.map(f => f === "CFS" ? "연결" : "별도").join("/")} · <a href="https://dart.fss.or.kr/dsab007/main.do?option=corp&textCrpNm=${encodeURIComponent(meta.name)}" target="_blank" rel="noopener">DART에서 보기</a>`;
+  $("#footer").innerHTML = `자료: 금융감독원 OpenDART, 한국거래소 KRX Open API·정보데이터시스템 · 재무제표 기준 ${meta.fs_div.map(f => f === "CFS" ? "연결" : "별도").join("/")} · <a href="https://dart.fss.or.kr/dsab007/main.do?option=corp&textCrpNm=${encodeURIComponent(meta.name)}" target="_blank" rel="noopener">DART에서 보기</a>`;
+}
+
+// ---------- 12 ETF · 수급 ----------
+function etfSection() {
+  const box = $("#etf-body");
+  if (!E) {
+    $("#s12-sub").textContent = "";
+    box.innerHTML = `<div class="placeholder">ETF·수급 데이터가 아직 없어요. stocks.json에서 이 종목에 "etf": true를 넣고 <b>python collect.py --etf-only</b>를 실행하면 채워져요. (.env에 KRX_ID·KRX_PW 필요)</div>`;
+    return;
+  }
+  const t = E.totals, days = E.daily;
+  $("#s12-sub").textContent = `${E.basis_date} 기준 · 최근 ${E.days}거래일`;
+  const kpi = (k, v, n = "") => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`;
+  const sum = f => days.reduce((a, r) => a + (f(r) || 0), 0);
+  const sEtf = sum(r => r.etf_net), sCre = sum(r => r.etf_creation);
+  const sInst = sum(r => r.investors?.["기관합계"]), sFor = sum(r => r.investors?.["외국인합계"]), sInd = sum(r => r.investors?.["개인"]);
+  const sInstVal = sum(r => r.investors?.["기관합계_val"]), sForVal = sum(r => r.investors?.["외국인합계_val"]);
+  const sh = v => v == null ? "-" : `${v > 0 ? "+" : ""}${nf(v)}주`;
+  const shC = v => v == null ? "-" : `<span class="${signCls(v)}">${sh(v)}</span>`;
+  const hasInv = days.some(r => r.investors && Object.keys(r.investors).length);
+  box.innerHTML = `
+    <div class="kpis num">
+      ${kpi("ETF 보유 합계", `${nf(t.hold_shares)}주`, `상장주식의 ${pct(t.pct_of_listed, 2)} · 보유 ETF ${t.etf_count}개`)}
+      ${kpi("ETF 보유 평가액", bigWon(t.hold_value), "직전 종가 기준")}
+      ${kpi(`ETF 경유 순매수 (${E.days}일)`, shC(sEtf), `설정·환매 ${sh(sCre)} · 리밸런싱 ${sh(sEtf - sCre)}`)}
+      ${kpi(`기관 순매수 (${E.days}일)`, hasInv ? shC(sInst) : "-", hasInv ? `${bigWon(sInstVal)}` : "투자자별 데이터 없음")}
+      ${kpi(`외국인 순매수 (${E.days}일)`, hasInv ? shC(sFor) : "-", hasInv ? `${bigWon(sForVal)}` : "")}
+      ${kpi(`개인 순매수 (${E.days}일)`, hasInv ? shC(sInd) : "-")}
+      ${kpi("기관 중 ETF 몫", hasInv && sInst ? pct(sEtf / sInst * 100, 0) : "-", "ETF 경유 ÷ 기관 순매수 (방향이 다르면 의미 약함)")}
+    </div>
+    <h3>일별 순매수 비교 (주)</h3>
+    <div class="legend" style="margin-bottom:6px"><span><i class="box" style="background:var(--ma60)"></i>ETF 경유</span><span><i class="box" style="background:var(--s-op)"></i>기관 합계</span><span><i class="box" style="background:var(--s-rev)"></i>외국인</span></div>
+    <div class="svgchart" id="etf-chart"></div>
+    <h3>보유 ETF</h3>
+    <div class="table-wrap"><table class="num" id="etf-holders"></table></div>
+    <h3>일별 상세</h3>
+    <div class="table-wrap"><table class="num" id="etf-daily"></table></div>
+    <div class="foot">ETF 보유 = 상장좌수 × (구성종목 1CU 수량 × NAV ÷ 1CU 평가액). 설정·환매 = 상장좌수 변화 × 전날 1주당 보유, 리밸런싱 = 나머지(액티브 ETF 종목 교체·지수 정기변경 등).
+      상장좌수 변화는 실제 주문일과 1~2일 차이가 날 수 있어 일별 숫자는 추정치예요. ETF 매매는 보통 기관(금융투자)으로 잡혀요. 해외 상장 ETF는 포함되지 않아요(외국인으로 잡힘).
+      자료: KRX Open API(ETF 일별매매정보), KRX 정보데이터시스템(PDF·투자자별 거래실적, pykrx) · 갱신 ${esc(E.updated_at)}</div>`;
+
+  const lab = days.map(r => r.date.slice(5).replace("-", "."));
+  const series = [
+    { name: "ETF 경유", color: css("--ma60"), values: days.map(r => r.etf_net) },
+    { name: "기관 합계", color: css("--s-op"), values: days.map(r => r.investors?.["기관합계"] ?? null) },
+    { name: "외국인", color: css("--s-rev"), values: days.map(r => r.investors?.["외국인합계"] ?? null) },
+  ];
+  series.extra = i => `<div style="color:var(--text-3);margin-top:2px">종가 ${nf(days[i].close)}원 · 설정·환매 ${sh(days[i].etf_creation)}</div>`;
+  barChart($("#etf-chart"), lab, series, { height: 220, unit: "주" });
+
+  $("#etf-holders").innerHTML = `<tr><th>ETF</th><th>유형</th><th>편입 비중</th><th>보유 주식</th><th>상장주식 대비</th><th>순자산</th><th>${E.days}일 보유 변화</th><th>그중 설정·환매</th></tr>` +
+    E.holders.map(h => `<tr><td>${esc(h.etf_name)}<span class="tag">${esc(h.etf_code)}</span></td><td>${esc(h.kind)}</td><td>${h.weight == null ? "-" : nf(h.weight, 2) + "%"}</td><td>${nf(h.hold_shares)}</td><td>${h.pct_of_listed == null ? "-" : nf(h.pct_of_listed, 2) + "%"}</td><td>${bigWon(h.net_asset)}</td><td>${shC(h.change_shares)}</td><td>${shC(h.creation_shares)}</td></tr>`).join("");
+
+  const iv = (r, k) => r.investors?.[k] == null ? "-" : shC(r.investors[k]).replace("주", "");
+  $("#etf-daily").innerHTML = `<tr><th>날짜</th><th>종가</th><th>ETF 설정·환매</th><th>ETF 리밸런싱</th><th>ETF 합계</th><th>기관</th><th>금융투자</th><th>투신</th><th>사모</th><th>연기금</th><th>외국인</th><th>개인</th><th>기타법인</th></tr>` +
+    days.slice().reverse().map(r => `<tr><td>${r.date.replaceAll("-", ".")}</td><td>${nf(r.close)}</td><td>${shC(r.etf_creation).replace("주", "")}</td><td>${shC(r.etf_rebal).replace("주", "")}</td><td><b>${shC(r.etf_net).replace("주", "")}</b></td><td>${iv(r, "기관합계")}</td><td>${iv(r, "금융투자")}</td><td>${iv(r, "투신")}</td><td>${iv(r, "사모")}</td><td>${iv(r, "연기금")}</td><td>${iv(r, "외국인합계")}</td><td>${iv(r, "개인")}</td><td>${iv(r, "기타법인")}</td></tr>`).join("");
 }
 
 function listWithMore(ul, items, row, n, empty) {
