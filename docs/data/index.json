@@ -1,21 +1,21 @@
 {
-  "updated_at": "2026-12-23 15:23",
+  "updated_at": "2026-12-24 02:00",
   "stocks": [
     {
       "code": "420770",
       "name": "기가비스",
       "sector": "반도체 기판 검사장비",
-      "price": 111600.0,
-      "change_pct": 15.17,
-      "mktcap": 1414614592800.0
+      "price": 86500.0,
+      "change_pct": -6.39,
+      "mktcap": 1096453067000.0
     },
     {
       "code": "226950",
       "name": "올릭스",
       "sector": "RNAi(siRNA) 플랫폼 신약개발",
-      "price": 27400.0,
-      "change_pct": 2.05,
-      "mktcap": 375466584000.0
+      "price": 22050.0,
+      "change_pct": 0.68,
+      "mktcap": 302838228000.0
     }
   ]
 }
