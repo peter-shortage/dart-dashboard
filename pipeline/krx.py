@@ -19,6 +19,7 @@ _scheme = "https"
 # 한 번 실행에서 받을 최대 거래일 수. 처음 몇 년치를 받을 때 실행 시간 제한에 걸려
 # 통째로 날아가지 않게, 나눠 받고 그때마다 저장(커밋)한다. 0이면 제한 없음.
 MAX_DAYS = int(os.getenv("KRX_MAX_DAYS", "300"))
+CATCHUP_DAYS = 120  # 마지막 주가가 이 기간 안이면 '최근분'으로 먼저 받음
 
 
 def fetch_day(market, basdd):
@@ -90,29 +91,41 @@ def update_prices(stocks):
             start = date.fromisoformat(s.get("price_start") or str(today - timedelta(days=3653)))
         by_market.setdefault(s["market"], {})[s["code"]] = {"rows": rows, "start": start, "name": s["name"]}
 
-    for market, targets in by_market.items():
-        first = min(t["start"] for t in targets.values())
-        days = [first + timedelta(days=i) for i in range((end - first).days + 1)]
-        days = [d for d in days if d.weekday() < 5]
-        if MAX_DAYS and len(days) > MAX_DAYS:
-            print(f"  {market}: 남은 {len(days)}일 중 앞쪽 {MAX_DAYS}일만 이번에 받음 (나머지는 다음 실행)")
-            days = days[:MAX_DAYS]
-        if not days:
-            print(f"  {market}: 이미 최신이에요.")
-            continue
-        print(f"  {market}: {days[0]} ~ {days[-1]} ({len(days)}일) 요청")
+    for market, all_targets in by_market.items():
+        # 최근 몇 달만 비어 있는 종목(매일 업데이트)은 먼저, 몇 년치를 새로 받는 종목은 나중에.
+        # 그래야 새 종목 과거 데이터를 받는 동안에도 기존 종목 주가가 밀리지 않는다.
+        cutoff = end - timedelta(days=CATCHUP_DAYS)
+        recent = {c: t for c, t in all_targets.items() if t["start"] >= cutoff}
+        backfill = {c: t for c, t in all_targets.items() if t["start"] < cutoff}
+        for label, targets in (("최근분", recent), ("과거분", backfill)):
+            if targets:
+                _fetch_range(market, label, targets, end)
 
-        added = 0
-        for i, d in enumerate(days, 1):
-            need = {c for c, t in targets.items() if t["start"] <= d}
-            basdd = d.strftime("%Y%m%d")
-            for x in fetch_day(market, basdd):
-                code = x.get("ISU_CD")
-                if code in need:
-                    targets[code]["rows"].append(_row_from_krx(basdd, x))
-                    added += 1
-            if i % 50 == 0 or i == len(days):
-                print(f"    {i}/{len(days)}일 처리")
-                for c, t in targets.items():
-                    save_prices(c, t["rows"])
-        print(f"  {market}: {added}건 추가")
+
+def _fetch_range(market, label, targets, end):
+    names = ", ".join(t["name"] for t in targets.values())
+    first = min(t["start"] for t in targets.values())
+    days = [first + timedelta(days=i) for i in range((end - first).days + 1)]
+    days = [d for d in days if d.weekday() < 5]
+    if MAX_DAYS and len(days) > MAX_DAYS:
+        print(f"  {market} {label}({names}): 남은 {len(days)}일 중 앞쪽 {MAX_DAYS}일만 이번에 받음 (나머지는 다음 실행)")
+        days = days[:MAX_DAYS]
+    if not days:
+        print(f"  {market} {label}({names}): 이미 최신이에요.")
+        return
+    print(f"  {market} {label}({names}): {days[0]} ~ {days[-1]} ({len(days)}일) 요청")
+
+    added = 0
+    for i, d in enumerate(days, 1):
+        need = {c for c, t in targets.items() if t["start"] <= d}
+        basdd = d.strftime("%Y%m%d")
+        for x in fetch_day(market, basdd):
+            code = x.get("ISU_CD")
+            if code in need:
+                targets[code]["rows"].append(_row_from_krx(basdd, x))
+                added += 1
+        if i % 50 == 0 or i == len(days):
+            print(f"    {i}/{len(days)}일 처리")
+            for c, t in targets.items():
+                save_prices(c, t["rows"])
+    print(f"  {market} {label}: {added}건 추가")

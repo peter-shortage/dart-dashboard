@@ -35,6 +35,10 @@ def warn(msg):
 def run_etf(stocks, args):
     for s in stocks:
         if s.get("etf"):
+            if not os.getenv("KRX_ID"):
+                # 로그인 정보를 안 넣었으면 실패가 아니라 '건너뜀'으로 처리
+                print(f"\n== {s['name']} ETF · 수급 == 건너뜀 (KRX_ID·KRX_PW 미설정)")
+                continue
             try:
                 etf.update_etf(s, days=args.etf_days, force_scan=args.etf_scan)
             except (Exception, SystemExit) as e:
