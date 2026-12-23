@@ -5,6 +5,7 @@ KRX API는 '날짜 하루치 시장 전체'를 돌려주는 방식이라, 하루
 같은 시장 종목이 여러 개여도 날짜당 요청은 한 번.
 """
 import csv
+import os
 from datetime import date, timedelta
 
 import requests
@@ -15,6 +16,9 @@ HOST = "data-dbg.krx.co.kr/svc/apis/sto/"
 ENDPOINT = {"KOSPI": "stk_bydd_trd", "KOSDAQ": "ksq_bydd_trd"}
 COLUMNS = ["date", "open", "high", "low", "close", "volume", "value", "mktcap", "shares"]
 _scheme = "https"
+# 한 번 실행에서 받을 최대 거래일 수. 처음 몇 년치를 받을 때 실행 시간 제한에 걸려
+# 통째로 날아가지 않게, 나눠 받고 그때마다 저장(커밋)한다. 0이면 제한 없음.
+MAX_DAYS = int(os.getenv("KRX_MAX_DAYS", "300"))
 
 
 def fetch_day(market, basdd):
@@ -90,6 +94,9 @@ def update_prices(stocks):
         first = min(t["start"] for t in targets.values())
         days = [first + timedelta(days=i) for i in range((end - first).days + 1)]
         days = [d for d in days if d.weekday() < 5]
+        if MAX_DAYS and len(days) > MAX_DAYS:
+            print(f"  {market}: 남은 {len(days)}일 중 앞쪽 {MAX_DAYS}일만 이번에 받음 (나머지는 다음 실행)")
+            days = days[:MAX_DAYS]
         if not days:
             print(f"  {market}: 이미 최신이에요.")
             continue
