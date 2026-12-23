@@ -1,0 +1,21 @@
+{
+  "status": "000",
+  "message": "정상",
+  "corp_code": "01113718",
+  "corp_name": "올릭스 주식회사",
+  "corp_name_eng": "OliX Pharmaceuticals, Inc.",
+  "stock_name": "올릭스",
+  "stock_code": "226950",
+  "ceo_nm": "이동기",
+  "corp_cls": "K",
+  "jurir_no": "1358110177957",
+  "bizr_no": "1248690516",
+  "adres": "경기도 성남시 수정구 고등동 608-3 -",
+  "hm_url": "www.olixpharma.com",
+  "ir_url": "",
+  "phn_no": "031-779-8400",
+  "fax_no": "031-779-8499",
+  "induty_code": "70113",
+  "est_dt": "20100226",
+  "acc_mt": "12"
+}
