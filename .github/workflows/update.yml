@@ -41,7 +41,7 @@ jobs:
           KRX_ID: ${{ secrets.KRX_ID }}        # ETF·수급(pykrx) 로그인용
           KRX_PW: ${{ secrets.KRX_PW }}
           PYTHONUTF8: "1"
-        run: python collect.py
+        run: python -u collect.py
 
       - name: 바뀐 데이터 커밋 (수집이 일부 실패해도 받은 만큼은 저장)
         if: ${{ !cancelled() }}
