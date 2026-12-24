@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24 12:45",
+  "updated_at": "2026-12-25 01:58",
   "stocks": [
     {
       "code": "420770",
@@ -13,9 +13,9 @@
       "code": "226950",
       "name": "올릭스",
       "sector": "RNAi(siRNA) 플랫폼 신약개발",
-      "price": 14850.0,
-      "change_pct": 2.77,
-      "mktcap": 237893421150.0
+      "price": 39450.0,
+      "change_pct": -2.71,
+      "mktcap": 734875191750.0
     }
   ]
 }
