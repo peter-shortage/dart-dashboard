@@ -7,7 +7,7 @@
     python collect.py --no-etf     ETF·수급은 건너뜀
     python collect.py --etf-only   ETF·수급만 다시 (주가·공시는 그대로)
     python collect.py --etf-scan   보유 ETF 목록을 강제로 다시 훑음 (보통 7일마다 자동)
-    python collect.py --etf-days 40  ETF·수급 기간(거래일, 기본 20)
+    python collect.py --etf-days 40  ETF·수급 기간(거래일, 기본 60)
 """
 import argparse
 import os
@@ -56,7 +56,7 @@ def main():
     p.add_argument("--no-etf", action="store_true")
     p.add_argument("--etf-only", action="store_true")
     p.add_argument("--etf-scan", action="store_true")
-    p.add_argument("--etf-days", type=int, default=20)
+    p.add_argument("--etf-days", type=int, default=60)
     args = p.parse_args()
 
     stocks = read_json(ROOT / "stocks.json")["stocks"]

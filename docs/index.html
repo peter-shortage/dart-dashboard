@@ -113,6 +113,21 @@ tr:last-child td { border-bottom: 0; }
 .ai ul { margin: 0 0 10px; padding-left: 20px; }
 .ai li { margin: 3px 0; }
 .ai strong { font-weight: 700; }
+.flow-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
+.flow-total { font-size: 14px; color: var(--text-2); }
+.flow-total b { font-size: 16px; }
+.flow { display: grid; grid-template-columns: minmax(120px, 220px) 1fr 92px; gap: 4px 10px; align-items: center; font-size: 13px; }
+.flow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow .nm small { color: var(--text-3); margin-left: 4px; }
+.flow .bar { position: relative; height: 16px; }
+.flow .bar::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1px solid var(--line-strong); }
+.flow .bar i { position: absolute; top: 2px; height: 12px; border-radius: 3px; }
+.flow .bar i.b { left: 50%; background: var(--up); }
+.flow .bar i.s { right: 50%; background: var(--down); }
+.flow .v { text-align: right; font-variant-numeric: tabular-nums; }
+.flow .part { color: var(--text-3); font-size: 11px; }
+.flow-more { margin-top: 8px; font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+@media (max-width: 640px) { .flow { grid-template-columns: 1fr 1.2fr 74px; } .flow .nm small { display: none; } }
 .placeholder { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 14px; color: var(--text-3); font-size: 13px; }
 .ai-meta { font-size: 12px; color: var(--text-3); margin-top: 8px; }
 .verdict { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin-bottom: 12px; }
@@ -465,6 +480,7 @@ function etfSection() {
   const shC = v => v == null ? "-" : `<span class="${signCls(v)}">${sh(v)}</span>`;
   const hasInv = days.some(r => r.investors && Object.keys(r.investors).length);
   box.innerHTML = `
+    <div id="etf-flow"></div>
     <div class="kpis num">
       ${kpi("ETF 보유 합계", `${nf(t.hold_shares)}주`, `상장주식의 ${pct(t.pct_of_listed, 2)} · 보유 ETF ${t.etf_count}개`)}
       ${kpi("ETF 보유 평가액", bigWon(t.hold_value), "직전 종가 기준")}
@@ -500,6 +516,57 @@ function etfSection() {
   const iv = (r, k) => r.investors?.[k] == null ? "-" : shC(r.investors[k]).replace("주", "");
   $("#etf-daily").innerHTML = `<tr><th>날짜</th><th>종가</th><th>ETF 설정·환매</th><th>ETF 리밸런싱</th><th>ETF 합계</th><th>기관</th><th>금융투자</th><th>투신</th><th>사모</th><th>연기금</th><th>외국인</th><th>개인</th><th>기타법인</th></tr>` +
     days.slice().reverse().map(r => `<tr><td>${r.date.replaceAll("-", ".")}</td><td>${nf(r.close)}</td><td>${shC(r.etf_creation).replace("주", "")}</td><td>${shC(r.etf_rebal).replace("주", "")}</td><td><b>${shC(r.etf_net).replace("주", "")}</b></td><td>${iv(r, "기관합계")}</td><td>${iv(r, "금융투자")}</td><td>${iv(r, "투신")}</td><td>${iv(r, "사모")}</td><td>${iv(r, "연기금")}</td><td>${iv(r, "외국인합계")}</td><td>${iv(r, "개인")}</td><td>${iv(r, "기타법인")}</td></tr>`).join("");
+  etfFlow();
+}
+
+// ETF별 최근 N거래일 수급: 날짜별 보유 주식 변화 × 그날 종가를 더한 금액
+let flowN = 20, flowAll = false;
+function etfFlow() {
+  const box = $("#etf-flow");
+  if (!E || !E.series_dates || !E.holders?.some(h => h.series)) { box.innerHTML = ""; return; }
+  const dates = E.series_dates, L = dates.length - 1;
+  const close = Object.fromEntries(E.daily.map(r => [r.date, r.close]));
+  const lastClose = E.daily.at(-1)?.close;
+  const opts = [5, 20, 60].filter(n => n <= L);
+  if (!opts.includes(flowN)) flowN = opts.at(-1);
+  const won = v => {                                   // +8.4억 / -3,200만
+    if (v == null) return "-";
+    const a = Math.abs(v), sg = v > 0 ? "+" : v < 0 ? "-" : "";
+    return sg + (a >= 1e8 ? nf(a / 1e8, a >= 1e10 ? 0 : 1) + "억" : nf(Math.round(a / 1e4)) + "만");
+  };
+  const rows = E.holders.map(h => {
+    const s = h.series || [];
+    let sh = 0, val = 0, ok = 0;
+    for (let i = L - flowN + 1; i <= L; i++) {
+      if (s[i] == null || s[i - 1] == null) continue;
+      const d = s[i] - s[i - 1];
+      sh += d; val += d * (close[dates[i]] ?? lastClose ?? 0); ok++;
+    }
+    return { h, sh, val, ok };
+  }).filter(r => r.ok > 0);
+  rows.sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
+  const tot = rows.reduce((a, r) => ({ sh: a.sh + r.sh, val: a.val + r.val }), { sh: 0, val: 0 });
+  const max = Math.max(1, ...rows.map(r => Math.abs(r.val)));
+  const shown = flowAll ? rows : rows.slice(0, 12);
+  const partial = rows.some(r => r.ok < flowN);
+  box.innerHTML = `
+    <h3 style="margin-top:0">ETF별 수급</h3>
+    <div class="flow-head">
+      <div class="seg" id="flow-n">${opts.map(n => `<button data-n="${n}" class="${n === flowN ? "on" : ""}">${n}일</button>`).join("")}</div>
+      <div class="flow-total">ETF 전체 <b class="${signCls(tot.val)}">${won(tot.val)}</b> <span class="${signCls(tot.sh)}">(${tot.sh > 0 ? "+" : ""}${nf(tot.sh)}주)</span>
+        · ${dates[L - flowN]?.slice(5).replace("-", ".")} → ${dates[L].slice(5).replace("-", ".")}</div>
+    </div>
+    <div class="flow">${shown.map(r => {
+      const w = Math.abs(r.val) / max * 50;
+      return `<div class="nm" title="${esc(r.h.etf_name)}">${esc(r.h.etf_name)}<small>${esc(r.h.kind)}</small></div>
+        <div class="bar" title="${esc(r.h.etf_name)}: ${r.sh > 0 ? "+" : ""}${nf(r.sh)}주 · ${won(r.val)}원 (${r.ok}/${flowN}일 자료)">${r.val ? `<i class="${r.val > 0 ? "b" : "s"}" style="width:${w.toFixed(2)}%"></i>` : ""}</div>
+        <div class="v ${signCls(r.val)}">${won(r.val)}${r.ok < flowN ? `<div class="part">${r.ok}/${flowN}일</div>` : ""}</div>`;
+    }).join("") || `<div class="placeholder" style="grid-column:1/-1">이 기간에 보유 변화가 있는 ETF가 없어요.</div>`}</div>
+    ${rows.length > 12 ? `<button class="flow-more" id="flow-more">${flowAll ? "접기" : `나머지 ${rows.length - 12}개 더 보기`}</button>` : ""}
+    <div class="foot">ETF가 이 종목을 늘렸으면 빨강(매수), 줄였으면 파랑(매도). 금액 = 날짜별 보유 주식 변화 × 그날 종가.
+      막대에 마우스를 올리면 주식 수가 보여요.${partial ? " 'N/M일'은 아직 자료가 다 쌓이지 않은 ETF예요(처음 며칠 동안 채워짐)." : ""}</div>`;
+  box.querySelectorAll("#flow-n button").forEach(b => b.onclick = () => { flowN = +b.dataset.n; etfFlow(); });
+  const more = $("#flow-more", box); if (more) more.onclick = () => { flowAll = !flowAll; etfFlow(); };
 }
 
 function listWithMore(ul, items, row, n, empty) {

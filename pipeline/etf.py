@@ -13,6 +13,7 @@
 
 결과: docs/data/etf/종목코드.json, 보유 ETF 목록 캐시: data/raw/etf/holders_종목코드.json
 """
+import os
 import time
 from datetime import date, datetime, timedelta
 
@@ -24,6 +25,12 @@ from .krx import load_prices
 HOST = "data-dbg.krx.co.kr/svc/apis/etp/etf_bydd_trd"
 CACHE = RAW / "etf"
 RESCAN_DAYS = 7  # 보유 ETF 목록은 이 기간이 지나면 다시 훑음
+# 한 번 실행에서 새로 조회할 ETF 구성종목(PDF) 최대 횟수. 처음 60일치를 채울 때
+# 실행 시간 제한에 걸리지 않게 나눠 받는다. 받은 결과는 data/raw/etf/pdf_종목코드.json 에 저장.
+PDF_BUDGET = int(os.getenv("ETF_PDF_BUDGET", "2500"))
+_pdf_calls = 0
+_DAY_MEMO = {}  # 같은 실행 안에서 날짜별 ETF 전체 데이터 재사용 (종목이 여러 개라서)
+_PDF_MEMO = {}  # 같은 실행 안에서 (ETF, 날짜) 구성종목 재사용
 
 # 국내 주식을 담지 않는 ETF는 구성종목 조회를 건너뜀 (이름 기준)
 SKIP_WORDS = [
@@ -80,7 +87,9 @@ def recent_etf_days(n, end=None):
     while len(days) < n + 1 and tried < n * 3 + 15:
         if d.weekday() < 5:
             basdd = d.strftime("%Y%m%d")
-            rows = fetch_etf_day(basdd)
+            if basdd not in _DAY_MEMO:
+                _DAY_MEMO[basdd] = fetch_etf_day(basdd)
+            rows = _DAY_MEMO[basdd]
             if rows:
                 days.append((basdd, rows))
         d -= timedelta(days=1)
@@ -101,11 +110,17 @@ def _pykrx():
 
 
 def _pdf(stock, etf_code, basdd, tries=3):
-    """ETF 구성종목. 실패하면 None."""
+    """ETF 구성종목. 실패하면 None. 같은 실행 안에서는 한 번만 조회."""
+    global _pdf_calls
+    key = (etf_code, basdd)
+    if key in _PDF_MEMO:
+        return _PDF_MEMO[key]
+    _pdf_calls += 1
     for i in range(tries):
         try:
             df = stock.get_etf_portfolio_deposit_file(etf_code, basdd)
             time.sleep(0.15)
+            _PDF_MEMO[key] = df
             return df
         except Exception:  # pykrx 내부 오류는 종류가 다양해 한꺼번에 처리
             time.sleep(1.5 * (i + 1))
@@ -227,17 +242,39 @@ def update_etf(stock_info, days=20, force_scan=False):
     base_dd, base_rows = etf_days[-1]
     holders = find_holders(stock, code, base_dd, base_rows, force=force_scan)
 
-    # ETF × 날짜별 1주당 보유
+    # ETF × 날짜별 1주당 보유. 한 번 계산한 날짜는 저장해 두고 새 날짜만 조회.
+    cache_path = CACHE / f"pdf_{code}.json"
+    pdf_cache = read_json(cache_path) or {}
+    keep_from = etf_days[0][0]
+    pdf_cache = {k: v for k, v in pdf_cache.items() if k.split("|")[1] >= keep_from}
     per = {}  # (etf, basdd) -> (spu, weight)
-    for j, h in enumerate(holders, 1):
-        for basdd, rows in etf_days:
+    skipped = new = 0
+    for basdd, rows in reversed(etf_days):  # 최근 날짜부터 채움 (5일·20일 그래프가 먼저 완성되게)
+        for h in holders:
             r = rows.get(h)
             if not r:
                 continue
-            got = holding_from_pdf(_pdf(stock, h, basdd), code, r["nav"])
+            key = f"{h}|{basdd}"
+            if key in pdf_cache:
+                got = pdf_cache[key]
+            elif _pdf_calls < PDF_BUDGET or (h, basdd) in _PDF_MEMO:
+                df = _pdf(stock, h, basdd)
+                if df is None:
+                    continue  # 조회 실패: 저장하지 않고 다음 실행에서 다시
+                got = holding_from_pdf(df, code, r["nav"])
+                got = list(got) if got else None
+                pdf_cache[key] = got
+                new += 1
+            else:
+                skipped += 1
+                continue
             if got:
-                per[(h, basdd)] = got
-        print(f"    구성종목 {j}/{len(holders)} ETF 처리")
+                per[(h, basdd)] = tuple(got)
+    write_json(cache_path, pdf_cache)
+    msg = f"  구성종목: 새로 {new}건 계산, 저장분 {len(pdf_cache) - new}건 사용"
+    if skipped:
+        msg += f", 이번 한도 초과로 {skipped}건은 다음 실행에서 (오래된 날짜부터 비어 있음)"
+    print(msg)
 
     prices = {p["date"]: p for p in load_prices(code)}
     listed = next((p["shares"] for p in reversed(list(prices.values())) if p.get("shares")), None)
@@ -296,6 +333,8 @@ def update_etf(stock_info, days=20, force_scan=False):
             "pct_of_listed": round(now_h / listed * 100, 3) if now_h and listed else None,
             "change_shares": round(now_h - old_h) if now_h is not None and old_h is not None else None,
             "creation_shares": round(creation_n),
+            # 날짜별 보유 주식 (series_dates 와 같은 순서). 5·20·60일 변화 그래프용
+            "series": [round(v) if (v := hold(h, i)) is not None else None for i in range(len(etf_days))],
         })
     hl.sort(key=lambda x: x["hold_shares"] or 0, reverse=True)
 
@@ -314,6 +353,7 @@ def update_etf(stock_info, days=20, force_scan=False):
             "pct_of_listed": round(total / listed * 100, 2) if listed else None,
         },
         "holders": hl,
+        "series_dates": [f"{d[:4]}-{d[4:6]}-{d[6:]}" for d, _ in etf_days],
         "daily": daily,
     }
     write_json(SITE / "etf" / f"{code}.json", out)
