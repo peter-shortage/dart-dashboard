@@ -54,6 +54,28 @@
       "consensus_eps_12m": null,
       "consensus_note": "컨센서스 미입력",
       "etf": true
+    },
+    {
+      "code": "204620",
+      "name": "글로벌텍스프리",
+      "market": "KOSDAQ",
+      "sector": "외국인 관광객 택스리펀드(부가세 환급)",
+      "price_start": "2017-01-02",
+      "fin_start": 2016,
+      "consensus_eps_12m": null,
+      "consensus_note": "컨센서스 미입력",
+      "etf": true
+    },
+    {
+      "code": "189300",
+      "name": "인텔리안테크",
+      "market": "KOSDAQ",
+      "sector": "위성통신 안테나(LEO 게이트웨이·방산)",
+      "price_start": "2017-01-02",
+      "fin_start": 2016,
+      "consensus_eps_12m": null,
+      "consensus_note": "컨센서스 미입력",
+      "etf": true
     }
   ]
 }

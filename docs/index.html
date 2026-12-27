@@ -163,6 +163,15 @@ tr:last-child td { border-bottom: 0; }
 @media (max-width: 640px) { .rep ul { margin-left: 0; } .rep .d { width: auto; } }
 details.more-disc { margin-top: 14px; font-size: 13px; }
 details.more-disc summary { cursor: pointer; color: var(--text-2); font-weight: 600; }
+#ev-chart svg { display: block; }
+.ev-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.ev-list > li { display: grid; grid-template-columns: 26px 150px 1fr; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.ev-list > li:last-child { border-bottom: 0; }
+.ev-no { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.ev-when { color: var(--text-2); font-variant-numeric: tabular-nums; } .ev-when b { font-size: 14px; }
+.ev-what ul { margin: 0; padding: 0; list-style: none; } .ev-what li { margin: 1px 0; }
+.ev-what .none { color: var(--text-3); }
+@media (max-width: 640px) { .ev-list > li { grid-template-columns: 26px 1fr; } .ev-what { grid-column: 2; } }
 .placeholder { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 14px; color: var(--text-3); font-size: 13px; }
 .ai-meta { font-size: 12px; color: var(--text-3); margin-top: 8px; }
 .verdict { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin-bottom: 12px; }
@@ -221,6 +230,9 @@ footer { color: var(--text-3); font-size: 12px; padding: 24px 0 48px; }
     <div id="price-chart"></div>
     <div id="vol-chart"></div>
     <div class="foot">일봉 · 직전 거래일 종가까지 · 상승 빨강 / 하락 파랑 · 아래는 거래량</div>
+    <h3 style="margin-top:22px">주가 이벤트 타임라인 <span style="font-weight:400;color:var(--text-3);font-size:12px">크게 움직인 구간과 그때 있었던 일</span></h3>
+    <div id="ev-chart"></div>
+    <ol class="ev-list" id="ev-list"></ol>
   </section>
 
   <section class="card" id="s3"><h2><span class="no">03</span>최근 동향<span class="sub" id="s3-sub"></span></h2>
@@ -443,6 +455,8 @@ function render() {
   $("#s2-sub").textContent = `${D.chart.date[0]} ~ ${D.chart.date.at(-1)}`;
   priceChart();
 
+  eventTimeline();
+
   // 03 최근 동향
   recentSection();
 
@@ -607,6 +621,91 @@ function etfFlow() {
       막대에 마우스를 올리면 주식 수가 보여요.${partial ? " 'N/M일'은 아직 자료가 다 쌓이지 않은 ETF예요(처음 며칠 동안 채워짐)." : ""}</div>`;
   box.querySelectorAll("#flow-n button").forEach(b => b.onclick = () => { flowN = +b.dataset.n; etfFlow(); });
   const more = $("#flow-more", box); if (more) more.onclick = () => { flowAll = !flowAll; etfFlow(); };
+}
+
+// ---------- 02 주가 이벤트 타임라인 ----------
+// 주간 등락이 큰 구간을 찾아 번호를 달고, 그 기간의 공시·뉴스·리포트·직접 적은 이벤트(A.events)를 연결
+function eventTimeline() {
+  const C = D.chart, n = C.date.length, box = $("#ev-chart"), ol = $("#ev-list");
+  if (n < 30) { box.innerHTML = ""; ol.innerHTML = ""; return; }
+  // 1) 주 단위 묶기 (월요일 기준)
+  const wk = d => { const t = new Date(d + "T00:00:00Z"), day = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - day); return t.toISOString().slice(0, 10); };
+  const weeks = [];
+  C.date.forEach((d, i) => { const k = wk(d); const w = weeks.at(-1); if (w && w.k === k) { w.e = i; } else weeks.push({ k, s: i, e: i }); });
+  const gapAt = i => i > 0 && (Date.parse(C.date[i]) - Date.parse(C.date[i - 1])) > 10 * 864e5;  // 자료가 비어 있던 구간 뒤
+  weeks.forEach((w, j) => { const prev = j ? C.close[weeks[j - 1].e] : C.open[w.s]; w.chg = prev ? (C.close[w.e] / prev - 1) * 100 : 0;
+    if (gapAt(w.s)) w.chg = 0; });
+  const ch = weeks.map(w => w.chg), mean = ch.reduce((a, b) => a + b, 0) / ch.length;
+  const sd = Math.sqrt(ch.reduce((a, b) => a + (b - mean) ** 2, 0) / ch.length);
+  const thr = Math.max(12, 2 * sd);
+  // 2) 기준 넘는 주를 같은 방향끼리 이어 붙여 '구간'으로
+  let eps = [];
+  weeks.forEach((w, j) => {
+    if (Math.abs(w.chg) < thr) return;
+    const last = eps.at(-1), dir = Math.sign(w.chg);
+    if (last && last.dir === dir && last.wEnd === j - 1) { last.wEnd = j; last.e = w.e; }
+    else eps.push({ dir, wStart: j, wEnd: j, s: w.s, e: w.e });
+  });
+  eps.forEach(ep => { const prev = ep.wStart ? C.close[weeks[ep.wStart - 1].e] : C.open[ep.s]; ep.chg = (C.close[ep.e] / prev - 1) * 100; });
+  if (eps.length > 12) eps = eps.slice().sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 12).sort((a, b) => a.s - b.s);
+  // 3) 구간마다 그때 있었던 일 모으기 (시작 1주 전 ~ 끝)
+  const disc = D.key_disclosures || [...(D.contracts || []), ...(D.recent_disclosures || [])];
+  const tagOf = t => /공급계약|단일판매/.test(t) ? "수주" : /잠정|실적|손익구조|분기보고서|반기보고서|사업보고서/.test(t) ? "실적" : /증자|사채|신주인수권/.test(t) ? "자금조달" : /임상|품목허가|기술이전/.test(t) ? "임상·기술" : "공시";
+  const shift = (d, days) => new Date(Date.parse(d) + days * 864e5).toISOString().slice(0, 10);
+  eps.forEach(ep => {
+    const from = shift(C.date[ep.s], -7), to = C.date[ep.e];
+    const inR = d => d && d >= from && d <= to;
+    const items = [];
+    (A?.events || []).filter(x => inR(x.date)).forEach(x => items.push({ date: x.date, tag: x.tag || "원인", text: x.title + (x.body ? ` — ${x.body}` : ""), pri: 0 }));
+    (A?.news || []).filter(x => inR(x.date)).forEach(x => items.push({ date: x.date, tag: x.tag || "뉴스", text: x.title, url: x.url, pri: 1 }));
+    const newsRep = new Set((A?.news || []).filter(x => x.tag === "리포트").map(x => x.date));
+    (A?.reports || []).filter(x => inR(x.date) && x.target && !newsRep.has(x.date)).forEach(x => items.push({ date: x.date, tag: "리포트",
+      text: `${x.broker} 목표가 ${x.prev_target && x.prev_target !== x.target ? nf(x.prev_target) + "→" : ""}${nf(x.target)}원${x.title ? ` (${x.title})` : ""}`, pri: 2 }));
+    const seen = new Set(items.map(x => x.date + x.tag));
+    disc.filter(x => inR(x.date)).forEach(x => { const t = tagOf(x.title); if (!seen.has(x.date + t)) { seen.add(x.date + t); items.push({ date: x.date, tag: t, text: x.title.replace(/\s+/g, " "), url: x.url, pri: 3 }); } });
+    // 무상증자·액면분할 권리락이 낀 하락은 실제 가치 변화가 아니라 가격 조정
+    ep.adj = ep.dir < 0 && disc.some(x => x.date >= C.date[ep.s] && x.date <= to && /권리락|무상증자|주식분할|액면분할/.test(x.title));
+    if (ep.adj) items.unshift({ date: C.date[ep.s], tag: "권리락", text: "무상증자·분할에 따른 가격 조정이에요. 실제 기업가치 하락이 아니에요(주가가 수정주가로 보정되지 않은 구간)", pri: -1 });
+    ep.items = items.sort((a, b) => a.pri - b.pri || a.date.localeCompare(b.date)).slice(0, 5);
+  });
+  // 4) 실적 발표 시점 (아래 띠)
+  const qmap = Object.fromEntries((D.quarterly || []).map(q => [q.period, q]));
+  const earn = disc.filter(x => /분기보고서|반기보고서|사업보고서/.test(x.title)).map(x => {
+    const m = x.title.match(/\((\d{4})\.(\d{2})\)/); if (!m) return null;
+    const q = { "03": "Q1", "06": "Q2", "09": "Q3", "12": "Q4" }[m[2]]; const per = m[1] + q, r = qmap[per];
+    return { date: x.date, per, op: r?.op_income, yoy: r?.op_yoy };
+  }).filter(Boolean);
+
+  // 5) 그리기
+  const W = box.clientWidth || 800, H = 230, pl = 52, pr = 12, pt = 18, pb = 40;
+  const t0 = Date.parse(C.date[0]), t1 = Date.parse(C.date[n - 1]);
+  const x = d => pl + (Date.parse(d) - t0) / Math.max(1, t1 - t0) * (W - pl - pr);
+  const vals = C.close.filter(v => v != null), lo = Math.min(...vals) * 0.92, hi = Math.max(...vals) * 1.06;
+  const y = v => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+  const up = css("--up"), dn = css("--down"), line = css("--line"), t3 = css("--text-3");
+  const path = C.date.map((d, i) => C.close[i] == null ? "" : `${i && !gapAt(i) ? "L" : "M"}${x(d).toFixed(1)},${y(C.close[i]).toFixed(1)}`).join("");
+  const ticks = [lo, (lo + hi) / 2, hi];
+  const years = [...new Set(C.date.map(d => d.slice(0, 4)))].slice(1);
+  const eby = H - pb + 14;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="주가 이벤트 타임라인">
+    ${ticks.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${line}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${t3}">${nf(Math.round(v / 1000))}천</text>`).join("")}
+    ${years.map(yr => { const d = C.date.find(dd => dd.startsWith(yr)); return `<line x1="${x(d)}" x2="${x(d)}" y1="${pt}" y2="${H - pb}" stroke="${line}" stroke-dasharray="2 3"/><text x="${x(d) + 3}" y="${H - pb + 30}" font-size="11" fill="${t3}">${yr}</text>`; }).join("")}
+    ${eps.map(ep => `<rect x="${x(C.date[ep.s]) - 2}" y="${pt}" width="${Math.max(4, x(C.date[ep.e]) - x(C.date[ep.s]) + 4)}" height="${H - pt - pb}" fill="${ep.adj ? t3 : ep.dir > 0 ? up : dn}" opacity="0.10"/>`).join("")}
+    <path d="${path}" fill="none" stroke="${css("--text-2")}" stroke-width="1.4"/>
+    ${eps.map((ep, k) => { const cx = x(C.date[ep.e]), cy = y(C.close[ep.e]) + (ep.dir > 0 ? -14 : 14);
+      return `<g><title>${k + 1}. ${C.date[ep.s]}~${C.date[ep.e]} ${ep.chg > 0 ? "+" : ""}${nf(ep.chg, 0)}%</title><circle cx="${cx}" cy="${Math.max(pt + 9, Math.min(H - pb - 9, cy))}" r="9" fill="${ep.adj ? t3 : ep.dir > 0 ? up : dn}"/><text x="${cx}" y="${Math.max(pt + 9, Math.min(H - pb - 9, cy)) + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${k + 1}</text></g>`; }).join("")}
+    <line x1="${pl}" x2="${W - pr}" y1="${eby}" y2="${eby}" stroke="${line}"/>
+    <text x="${pl - 6}" y="${eby + 4}" text-anchor="end" font-size="10" fill="${t3}">실적</text>
+    ${earn.filter(e => Date.parse(e.date) >= t0).map(e => `<g><title>${e.per} 실적 공시 ${e.date}${e.op != null ? ` · 영업이익 ${nf(Math.round(e.op / 1e8))}억` : ""}${e.yoy != null ? ` (YoY ${e.yoy > 0 ? "+" : ""}${nf(e.yoy, 0)}%)` : ""}</title><rect x="${x(e.date) - 6}" y="${eby - 7}" width="12" height="14" rx="3" fill="${e.yoy == null ? t3 : e.yoy >= 0 ? up : dn}"/><text x="${x(e.date)}" y="${eby + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">E</text></g>`).join("")}
+  </svg>
+  <div class="legend" style="margin-top:2px"><span><i style="background:${css("--text-2")}"></i>종가</span><span><i class="box" style="background:${up};opacity:.5"></i>급등 구간</span><span><i class="box" style="background:${dn};opacity:.5"></i>급락 구간</span><span>E = 실적 공시(빨강: 영업이익 증가, 파랑: 감소) · 기준: 주간 ±${nf(thr, 0)}% 이상</span></div>`;
+  const tagCls = t => ({ "수주": "수주", "실적": "실적", "리포트": "리포트", "리스크": "리스크" }[t] || "");
+  ol.innerHTML = eps.length ? eps.map((ep, k) => `<li>
+      <span class="ev-no" style="background:${ep.adj ? t3 : ep.dir > 0 ? up : dn}">${k + 1}</span>
+      <span class="ev-when">${C.date[ep.s].slice(2).replaceAll("-", ".")}~${C.date[ep.e].slice(5).replaceAll("-", ".")}<br><b class="${signCls(ep.chg)}">${ep.chg > 0 ? "▲ +" : "▼ "}${nf(ep.chg, 0)}%</b></span>
+      <span class="ev-what">${ep.items.length ? `<ul>${ep.items.map(it => `<li><span class="ntag ${tagCls(it.tag)}">${esc(it.tag)}</span><span style="color:var(--text-3);margin-right:4px">${it.date.slice(5).replace("-", ".")}</span>${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.text)}</a>` : esc(it.text)}</li>`).join("")}</ul>`
+        : `<span class="none">이 기간에 연결된 공시·뉴스가 없어요. 업황이나 수급 영향일 수 있어요. ("${esc(D.meta.name)} 이벤트 업데이트"를 요청하면 원인을 찾아 적어 둘게요)</span>`}</span></li>`).join("")
+    : `<li><span></span><span></span><span class="ev-what"><span class="none">주간 ±${nf(thr, 0)}% 이상 움직인 구간이 없어요.</span></span></li>`;
 }
 
 // ---------- 03 최근 동향 ----------

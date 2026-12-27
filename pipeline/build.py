@@ -287,7 +287,14 @@ def build_disclosures(code):
                "url": link + x.get("rcept_no", "")} for x in items]
     simple.sort(key=lambda x: x["date"], reverse=True)
     contracts = [x for x in simple if "단일판매" in x["title"] or "공급계약" in x["title"]]
-    return contracts, simple[:30]
+    # 주가 이벤트 타임라인용: 전체 기간의 주요 공시만 (정정·거래정지 제외)
+    key = [x for x in simple if KEY_DISC.search(x["title"]) and not SKIP_DISC.search(x["title"])]
+    return contracts, simple[:30], key
+
+
+KEY_DISC = re.compile(r"공급계약|단일판매|잠정\)?실적|분기보고서|반기보고서|사업보고서|유상증자|무상증자|전환사채|교환사채|"
+                      r"신주인수권|자기주식|합병|분할|최대주주변경|기술이전|임상시험|품목허가|투자판단관련|기업설명회|타법인주식|손익구조")
+SKIP_DISC = re.compile(r"^\[기재정정\]|거래정지|정정신고|결과보고|예고")
 
 
 # ---------------------------------------------------------------- 재무 건전성 체크
@@ -327,7 +334,7 @@ def build_stock(stock):
     annual, quarterly, fs_used = build_financials(code)
     dividends = build_dividends(code)
     price_rows, chart = build_prices(code)
-    contracts, recent = build_disclosures(code)
+    contracts, recent, key_disc = build_disclosures(code)
 
     last = price_rows[-1] if price_rows else {}
     price, mktcap, shares = last.get("close"), last.get("mktcap"), last.get("shares")
@@ -412,6 +419,7 @@ def build_stock(stock):
         "dividends": dividends,
         "contracts": contracts,
         "recent_disclosures": recent,
+        "key_disclosures": key_disc,
         "chart": chart,
     }
     write_json(SITE / f"{code}.json", out, compact=True)
