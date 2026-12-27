@@ -1,4 +1,9 @@
-"""KRX 일별매매정보 수집.
+"""일별 시세 수집: 공공데이터포털(우선) → KRX Open API(보조, 2027-01 종료 예정).
+
+공공데이터포털 키(DATA_GO_KR_API_KEY)가 있으면 종목별로 그쪽에서 먼저 받고,
+실패하거나 아직 안 올라온 날짜는 KRX Open API가 살아 있는 동안 KRX에서 채운다.
+
+[KRX 방식]
 
 KRX API는 '날짜 하루치 시장 전체'를 돌려주는 방식이라, 하루에 한 번 요청해서
 관심 종목 줄만 골라 종목별 CSV(data/prices/종목코드.csv)에 이어 붙인다.
@@ -10,6 +15,7 @@ from datetime import date, timedelta
 
 import requests
 
+from . import datagokr
 from .common import DATA, env, http_get, now_kst, to_num
 
 HOST = "data-dbg.krx.co.kr/svc/apis/sto/"
@@ -81,6 +87,48 @@ def _row_from_krx(basdd, x):
 def update_prices(stocks):
     today = now_kst().date()
     end = today - timedelta(days=1)  # 당일 데이터는 다음 날 공개되므로 어제까지
+
+    if datagokr.available():
+        _update_from_datagokr(stocks, today, end)
+    if not os.getenv("KRX_API_KEY", "").strip():
+        if not datagokr.available():
+            env("KRX_API_KEY")  # 둘 다 없으면 안내 메시지와 함께 중단
+        return
+    # 공공데이터포털에서 못 채운 부분(키 없음·오류·아직 안 올라온 전날)만 KRX로 보충
+    try:
+        _update_from_krx(stocks, today, end)
+    except Exception as e:
+        if datagokr.available():
+            print(f"  KRX 보충 생략: {type(e).__name__} {e}")
+        else:
+            raise
+
+
+def _update_from_datagokr(stocks, today, end):
+    print("  [공공데이터포털]")
+    for s in stocks:
+        rows = load_prices(s["code"])
+        if rows:
+            start = date.fromisoformat(rows[-1]["date"]) + timedelta(days=1)
+        else:
+            start = date.fromisoformat(s.get("price_start") or str(today - timedelta(days=3653)))
+        if start > end:
+            print(f"  {s['name']}: 이미 최신이에요.")
+            continue
+        try:
+            new = datagokr.fetch_range(s["code"], start, end)
+        except Exception as e:
+            print(f"  {s['name']}: 공공데이터포털 실패 → KRX로 보충 ({e})")
+            continue
+        if new:
+            save_prices(s["code"], rows + new)
+            print(f"  {s['name']}: {start} ~ {end} 요청 → {len(new)}일 추가 (마지막 {max(r['date'] for r in new)})")
+        else:
+            print(f"  {s['name']}: {start} ~ {end} 새 자료 없음 (휴장일이거나 아직 안 올라옴)")
+
+
+def _update_from_krx(stocks, today, end):
+    print("  [KRX Open API]")
 
     by_market = {}
     for s in stocks:
