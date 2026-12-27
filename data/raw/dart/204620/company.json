@@ -1,0 +1,21 @@
+{
+  "status": "000",
+  "message": "정상",
+  "corp_code": "01042711",
+  "corp_name": "글로벌텍스프리(주)",
+  "corp_name_eng": "Global Tax Free Co., Ltd.",
+  "stock_name": "글로벌텍스프리",
+  "stock_code": "204620",
+  "ceo_nm": "오태석",
+  "corp_cls": "K",
+  "jurir_no": "1101115480233",
+  "bizr_no": "1048656135",
+  "adres": "서울특별시 중구 퇴계로 131 9층(충무로2가, 신일빌딩)",
+  "hm_url": "global-taxfree.com",
+  "ir_url": "global-taxfree.com",
+  "phn_no": "02-518-0837",
+  "fax_no": "",
+  "induty_code": "661",
+  "est_dt": "20140731",
+  "acc_mt": "12"
+}

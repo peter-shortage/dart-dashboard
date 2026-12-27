@@ -1,0 +1,21 @@
+{
+  "status": "000",
+  "message": "정상",
+  "corp_code": "00113526",
+  "corp_name": "(주)대한항공",
+  "corp_name_eng": "KOREAN AIR LINES CO.,LTD",
+  "stock_name": "대한항공",
+  "stock_code": "003490",
+  "ceo_nm": "조원태, 우기홍",
+  "corp_cls": "Y",
+  "jurir_no": "1101110108484",
+  "bizr_no": "1108114794",
+  "adres": "서울특별시 강서구 하늘길 260",
+  "hm_url": "www.koreanair.com",
+  "ir_url": "",
+  "phn_no": "02-2656-7114",
+  "fax_no": "02-2656-8169",
+  "induty_code": "511",
+  "est_dt": "19620619",
+  "acc_mt": "12"
+}
