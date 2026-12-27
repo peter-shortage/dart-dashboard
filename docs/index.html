@@ -128,6 +128,41 @@ tr:last-child td { border-bottom: 0; }
 .flow .part { color: var(--text-3); font-size: 11px; }
 .flow-more { margin-top: 8px; font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
 @media (max-width: 640px) { .flow { grid-template-columns: 1fr 1.2fr 74px; } .flow .nm small { display: none; } }
+.brief { border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px 16px; }
+.brief.t-pos { border-left-color: var(--up); } .brief.t-neg { border-left-color: var(--down); }
+.brief .hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.brief .tone { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--line); }
+.brief.t-pos .tone { background: color-mix(in srgb, var(--up) 15%, transparent); color: var(--up); }
+.brief.t-neg .tone { background: color-mix(in srgb, var(--down) 15%, transparent); color: var(--down); }
+.brief .hl { font-size: 16px; font-weight: 700; }
+.brief .per { font-size: 12px; color: var(--text-3); margin-left: auto; }
+.brief ul { margin: 8px 0 0; padding-left: 18px; } .brief li { margin: 3px 0; }
+.stat-row { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; color: var(--text-2); }
+.stat-row b { font-variant-numeric: tabular-nums; }
+.news-f { margin: 0 0 8px; }
+.news { list-style: none; margin: 0; padding: 0; }
+.news li { display: grid; grid-template-columns: 70px 1fr; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.news li:last-child { border-bottom: 0; }
+.news .d { color: var(--text-3); font-size: 12px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.news .t { font-weight: 600; } .news .b { grid-column: 2; color: var(--text-2); font-size: 13px; }
+.ntag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 0 5px; margin-right: 6px; vertical-align: 1px; background: var(--line); color: var(--text-2); }
+.ntag.수주 { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--up); }
+.ntag.실적 { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.ntag.리포트 { background: color-mix(in srgb, var(--ma60) 18%, transparent); color: color-mix(in srgb, var(--ma60) 70%, var(--text)); }
+.ntag.리스크 { background: color-mix(in srgb, var(--down) 14%, transparent); color: var(--down); }
+.cons { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
+.cons b { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+.rep { list-style: none; margin: 8px 0 0; padding: 0; }
+.rep li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.rep li:last-child { border-bottom: 0; }
+.rep .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.rep .d { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; width: 70px; }
+.rep .br { font-weight: 700; } .rep .tp { margin-left: auto; font-variant-numeric: tabular-nums; }
+.rep .ti { color: var(--text-2); } .rep ul li { border: 0; padding: 1px 0; font-size: 13px; }
+.rep ul { margin: 4px 0 0 80px; padding-left: 16px; color: var(--text-2); font-size: 13px; }
+@media (max-width: 640px) { .rep ul { margin-left: 0; } .rep .d { width: auto; } }
+details.more-disc { margin-top: 14px; font-size: 13px; }
+details.more-disc summary { cursor: pointer; color: var(--text-2); font-weight: 600; }
 .placeholder { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 14px; color: var(--text-3); font-size: 13px; }
 .ai-meta { font-size: 12px; color: var(--text-3); margin-top: 8px; }
 .verdict { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin-bottom: 12px; }
@@ -158,8 +193,8 @@ footer { color: var(--text-3); font-size: 12px; padding: 24px 0 48px; }
       <div class="quote num"><span class="px" id="q-px"></span><span class="chg" id="q-chg"></span></div>
     </div>
     <nav class="chips" aria-label="섹션">
-      <a href="#s1">개요</a><a href="#s2">차트</a><a href="#s3">사업·수주</a><a href="#s4">섹터</a>
-      <a href="#s5">실적</a><a href="#s6">산업</a><a href="#s7">BM</a><a href="#s8">뉴스·공시</a>
+      <a href="#s1">개요</a><a href="#s2">차트</a><a href="#s3"><b>최근 동향</b></a><a href="#s4">사업·수주</a><a href="#s5">섹터</a>
+      <a href="#s6">실적</a><a href="#s7">산업</a><a href="#s8">BM</a>
       <a href="#s9">리스크</a><a href="#s10">투자논리</a><a href="#s11">재무</a><a href="#s12">ETF·수급</a>
     </nav>
   </div>
@@ -188,18 +223,27 @@ footer { color: var(--text-3); font-size: 12px; padding: 24px 0 48px; }
     <div class="foot">일봉 · 직전 거래일 종가까지 · 상승 빨강 / 하락 파랑 · 아래는 거래량</div>
   </section>
 
-  <section class="card" id="s3"><h2><span class="no">03</span>사업영역 · 주요 매출 · 수주</h2>
+  <section class="card" id="s3"><h2><span class="no">03</span>최근 동향<span class="sub" id="s3-sub"></span></h2>
+    <div id="brief"></div>
+    <h3>주요 뉴스</h3>
+    <div id="news"></div>
+    <h3>주요 리포트</h3>
+    <div id="reports"></div>
+    <details class="more-disc"><summary>최근 공시 전체</summary><ul class="list" id="disclosures"></ul></details>
+  </section>
+
+  <section class="card" id="s4"><h2><span class="no">04</span>사업영역 · 주요 매출 · 수주</h2>
     <div class="ai" data-ai="business"></div>
     <h3>단일판매·공급계약 공시</h3>
     <ul class="list" id="contracts"></ul>
     <div class="foot">수주잔고 추이와 계약 금액은 다음 업데이트에서 공시 원문을 읽어 추가할 예정이에요.</div>
   </section>
 
-  <section class="card" id="s4"><h2><span class="no">04</span>섹터 분석 · 섹터 내 지위</h2>
+  <section class="card" id="s5"><h2><span class="no">05</span>섹터 분석 · 섹터 내 지위</h2>
     <div class="ai" data-ai="sector"></div>
   </section>
 
-  <section class="card" id="s5"><h2><span class="no">05</span>실적 추이<span class="sub">단위 억원</span></h2>
+  <section class="card" id="s6"><h2><span class="no">06</span>실적 추이<span class="sub">단위 억원</span></h2>
     <div class="toolbar">
       <div class="seg" id="fin-mode"><button data-m="q" class="on">분기</button><button data-m="a">연간</button></div>
       <div class="legend" style="margin-left:auto">
@@ -211,18 +255,12 @@ footer { color: var(--text-3); font-size: 12px; padding: 24px 0 48px; }
     <div class="foot" id="fin-foot"></div>
   </section>
 
-  <section class="card" id="s6"><h2><span class="no">06</span>산업 및 시장 분석</h2>
+  <section class="card" id="s7"><h2><span class="no">07</span>산업 및 시장 분석</h2>
     <div class="ai" data-ai="industry"></div>
   </section>
 
-  <section class="card" id="s7"><h2><span class="no">07</span>비즈니스 모델</h2>
+  <section class="card" id="s8"><h2><span class="no">08</span>비즈니스 모델</h2>
     <div class="ai" data-ai="model"></div>
-  </section>
-
-  <section class="card" id="s8"><h2><span class="no">08</span>최근 주요 뉴스 · 공시</h2>
-    <div class="ai" data-ai="news"></div>
-    <h3>최근 공시</h3>
-    <ul class="list" id="disclosures"></ul>
   </section>
 
   <section class="card" id="s9"><h2><span class="no">09</span>리스크 사항</h2>
@@ -405,10 +443,12 @@ function render() {
   $("#s2-sub").textContent = `${D.chart.date[0]} ~ ${D.chart.date.at(-1)}`;
   priceChart();
 
-  // 03, 08 공시 목록
+  // 03 최근 동향
+  recentSection();
+
+  // 04 사업·수주 공시 목록 / 03 최근 공시 전체
   const li = x => `<li><span class="d num">${x.date.replaceAll("-", ".")}</span><a href="${x.url}" target="_blank" rel="noopener">${esc(x.title.replace(/^\[기재정정\]/, ""))}</a>${x.title.startsWith("[기재정정]") ? '<span class="tag">정정</span>' : ""}</li>`;
   listWithMore($("#contracts"), D.contracts, li, 6, "공급계약 공시가 없어요.");
-  listWithMore($("#disclosures"), D.recent_disclosures, li, 8, "최근 공시가 없어요.");
 
   // 05 실적
   finSection("q");
@@ -567,6 +607,109 @@ function etfFlow() {
       막대에 마우스를 올리면 주식 수가 보여요.${partial ? " 'N/M일'은 아직 자료가 다 쌓이지 않은 ETF예요(처음 며칠 동안 채워짐)." : ""}</div>`;
   box.querySelectorAll("#flow-n button").forEach(b => b.onclick = () => { flowN = +b.dataset.n; etfFlow(); });
   const more = $("#flow-more", box); if (more) more.onclick = () => { flowAll = !flowAll; etfFlow(); };
+}
+
+// ---------- 03 최근 동향 ----------
+let newsTag = "전체";
+function recentSection() {
+  const C = D.chart, L = C.date.length - 1;
+  // 1) 10거래일 종합 평가 + 자동 숫자
+  const i0 = Math.max(0, L - 10);
+  const pchg = C.close[i0] ? (C.close[L] / C.close[i0] - 1) * 100 : null;
+  const last10 = (E?.daily || []).slice(-10);
+  const sumInv = k => last10.reduce((a, r) => a + (r.investors?.[k] || 0), 0);
+  const etf10 = last10.reduce((a, r) => a + (r.etf_net || 0) * (r.close || 0), 0);
+  const won = v => { if (!v) return "0"; const a = Math.abs(v), sg = v > 0 ? "+" : "-";
+    return sg + (a >= 1e8 ? nf(a / 1e8, a >= 1e10 ? 0 : 1) + "억" : nf(Math.round(a / 1e4)) + "만"); };
+  const stat = (k, v, cls) => `<span>${k} <b class="${cls}">${v}</b></span>`;
+  const stats = `<div class="stat-row">
+      ${stat("주가 10일", pchg == null ? "-" : `${pchg > 0 ? "+" : ""}${nf(pchg, 1)}%`, signCls(pchg))}
+      ${last10.length ? stat("외국인", won(sumInv("외국인합계_val")), signCls(sumInv("외국인합계_val"))) + stat("기관", won(sumInv("기관합계_val")), signCls(sumInv("기관합계_val"))) + stat("개인", won(sumInv("개인_val")), signCls(sumInv("개인_val"))) + stat("ETF 경유", won(etf10), signCls(etf10)) : ""}
+      <span style="color:var(--text-3)">${C.date[i0].slice(5).replace("-", ".")} → ${C.date[L].slice(5).replace("-", ".")}</span></div>`;
+  const B = A?.brief;
+  const toneCls = B?.tone && /긍정|우호|강세/.test(B.tone) ? "t-pos" : B?.tone && /부정|약세|주의/.test(B.tone) ? "t-neg" : "";
+  $("#brief").innerHTML = B ? `<div class="brief ${toneCls}">
+      <div class="hd"><span class="tone">${esc(B.tone || "평가")}</span><span class="hl">${esc(B.headline || "")}</span><span class="per">${esc(B.period || "")} · ${esc(A.updated_at || "")} 작성</span></div>
+      ${B.points?.length ? `<ul>${B.points.map(x => `<li>${md(x).replace(/^<p>|<\/p>$/g, "")}</li>`).join("")}</ul>` : ""}
+      ${stats}</div>`
+    : `<div class="brief"><div class="hd"><span class="tone">10일 평가</span><span class="hl" style="color:var(--text-3);font-weight:500">아직 작성되지 않았어요. Claude에게 "${esc(D.meta.name)} 최근 동향 업데이트"를 요청하면 채워져요.</span></div>${stats}</div>`;
+  $("#s3-sub").textContent = A?.updated_at ? `AI 작성 ${A.updated_at}` : "";
+
+  // 2) 주요 뉴스: 직접 정리한 뉴스 + 최근 60일 DART 주요 공시 자동
+  const cut = new Date(Date.parse(C.date[L]) - 60 * 864e5).toISOString().slice(0, 10);
+  const own = (A?.news || []).map(n => ({ ...n, src: "ai" }));
+  const ownDates = new Set(own.filter(n => ["수주", "공시", "실적"].includes(n.tag)).map(n => n.date));
+  const KEY = /공급계약|잠정|실적|유상증자|전환사채|교환사채|자기주식|합병|분할|최대주주|기술이전|임상|품목허가|무상증자|배당/;
+  const auto = (D.recent_disclosures || []).filter(x => x.date >= cut && KEY.test(x.title) && !/거래정지|정정신고/.test(x.title) && !ownDates.has(x.date))
+    .map(x => ({ date: x.date, tag: /공급계약/.test(x.title) ? "수주" : /잠정|실적/.test(x.title) ? "실적" : "공시",
+                 title: x.title.replace(/^\[기재정정\]/, "").replace(/\s+/g, " ").trim(), url: x.url, src: "dart" }));
+  const all = [...own, ...auto].sort((a, b) => b.date.localeCompare(a.date));
+  const tags = ["전체", ...new Set(all.map(n => n.tag).filter(Boolean))];
+  if (!tags.includes(newsTag)) newsTag = "전체";
+  const list = all.filter(n => newsTag === "전체" || n.tag === newsTag);
+  const nbox = $("#news");
+  if (!all.length && A?.sections?.news) { nbox.innerHTML = `<div class="ai">${md(A.sections.news)}</div>`; }
+  else if (!all.length) { nbox.innerHTML = `<div class="placeholder">최근 주요 뉴스가 없어요.</div>`; }
+  else {
+    nbox.innerHTML = `${tags.length > 2 ? `<div class="seg news-f" id="news-f">${tags.map(t => `<button data-t="${t}" class="${t === newsTag ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}
+      <ul class="news" id="news-list"></ul>`;
+    listWithMore($("#news-list"), list, n => `<li><span class="d">${n.date.slice(2).replaceAll("-", ".")}</span>
+        <span class="t"><span class="ntag ${esc(n.tag || "")}">${esc(n.tag || "기타")}</span>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}${n.src === "dart" ? '<span class="tag">DART</span>' : ""}</span>
+        ${n.body ? `<span class="b">${md(n.body).replace(/^<p>|<\/p>$/g, "")}</span>` : ""}</li>`, 8, "");
+    nbox.querySelectorAll("#news-f button").forEach(b => b.onclick = () => { newsTag = b.dataset.t; recentSection(); });
+  }
+
+  // 3) 주요 리포트: 컨센서스 + 목표가 추이 + 리포트별 요약
+  let reps = A?.reports;
+  if (!reps?.length && A?.consensus?.brokers) reps = A.consensus.brokers.map(b => ({ date: b.date, broker: b.name, rating: b.rating, target: b.target }));
+  const rbox = $("#reports");
+  if (!reps?.length) { rbox.innerHTML = `<div class="placeholder">정리된 증권사 리포트가 없어요.</div>`; }
+  else {
+    reps = reps.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const px = C.close[L], since = new Date(Date.parse(C.date[L]) - 183 * 864e5).toISOString().slice(0, 10);
+    const latest = {}; reps.forEach(r => { if (r.target && r.date >= since && !latest[r.broker]) latest[r.broker] = r; });
+    const tl = Object.values(latest), avg = tl.length ? tl.reduce((a, r) => a + r.target, 0) / tl.length : null;
+    rbox.innerHTML = `<div class="cons">
+        <span>평균 목표가 <b>${avg ? nf(Math.round(avg / 100) * 100) + "원" : "-"}</b></span>
+        <span>현재가 대비 <b class="${signCls(avg && px ? avg / px - 1 : null)}">${avg && px ? `${avg > px ? "+" : ""}${nf((avg / px - 1) * 100, 0)}%` : "-"}</b></span>
+        <span>최고 / 최저 <b>${tl.length ? nf(Math.max(...tl.map(r => r.target))) + " / " + nf(Math.min(...tl.map(r => r.target))) : "-"}</b></span>
+        <span style="color:var(--text-3)">최근 6개월 증권사별 최신 ${tl.length}곳</span></div>
+      <div id="tp-chart"></div>
+      <ul class="rep">${reps.slice(0, 10).map(r => {
+        const ch = r.prev_target && r.target ? (r.target > r.prev_target ? `<span class="up">▲</span>` : r.target < r.prev_target ? `<span class="down">▼</span>` : "") : "";
+        return `<li><div class="top"><span class="d">${r.date.slice(2).replaceAll("-", ".")}</span><span class="br">${esc(r.broker)}</span>
+          <span class="ti">${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || "")}</a>` : esc(r.title || "")}</span>
+          ${r.rating || r.target ? `<span class="tp">${esc(r.rating || "")}${r.rating && r.target ? " · " : ""}${r.target ? `${r.prev_target && r.prev_target !== r.target ? nf(r.prev_target) + "→" : ""}<b>${nf(r.target)}</b> ${ch}` : ""}</span>` : ""}</div>
+          ${r.points?.length ? `<ul>${r.points.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</li>`; }).join("")}</ul>`;
+    tpChart($("#tp-chart"), reps, C);
+  }
+  listWithMore($("#disclosures"), D.recent_disclosures, x => `<li><span class="d num">${x.date.replaceAll("-", ".")}</span><a href="${x.url}" target="_blank" rel="noopener">${esc(x.title.replace(/^\[기재정정\]/, ""))}</a></li>`, 10, "최근 공시가 없어요.");
+}
+
+// 목표가 추이: 1년 주가 선 + 리포트 목표가 점
+function tpChart(el, reps, C) {
+  const W = el.clientWidth || 700, H = 170, pl = 52, pr = 10, pt = 10, pb = 22;
+  const L = C.date.length - 1, start = Math.max(0, L - 250);
+  const ds = C.date.slice(start), cs = C.close.slice(start);
+  const t0 = Date.parse(ds[0]), t1 = Date.parse(ds.at(-1));
+  const pts = reps.filter(r => r.target && Date.parse(r.date) >= t0);
+  if (!pts.length) { el.innerHTML = ""; return; }
+  const vals = [...cs, ...pts.map(r => r.target)].filter(v => v != null);
+  const lo = Math.min(...vals) * 0.95, hi = Math.max(...vals) * 1.05;
+  const x = t => pl + (Date.parse(t) - t0) / Math.max(1, t1 - t0) * (W - pl - pr);
+  const y = v => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+  const line = ds.map((d, i) => cs[i] == null ? "" : `${i ? "L" : "M"}${x(d).toFixed(1)},${y(cs[i]).toFixed(1)}`).join("");
+  const brokers = [...new Set(pts.map(r => r.broker))];
+  const pal = ["--s-op", "--ma60", "--s-rev", "--ma20", "--ma120", "--up", "--accent"];
+  const col = b => css(pal[brokers.indexOf(b) % pal.length]) || "#888";
+  const ticks = [lo, (lo + hi) / 2, hi];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="목표가 추이">
+    ${ticks.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${css("--line")}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${css("--text-3")}">${nf(Math.round(v / 1000))}천</text>`).join("")}
+    <path d="${line}" fill="none" stroke="${css("--text-2")}" stroke-width="1.5"/>
+    ${pts.map(r => `<circle cx="${x(r.date).toFixed(1)}" cy="${y(r.target).toFixed(1)}" r="4.5" fill="${col(r.broker)}" stroke="${css("--surface")}" stroke-width="1.5"><title>${esc(r.broker)} ${r.date} 목표가 ${nf(r.target)}원</title></circle>`).join("")}
+    <text x="${pl}" y="${H - 6}" font-size="11" fill="${css("--text-3")}">${ds[0].slice(2).replaceAll("-", ".")}</text>
+    <text x="${W - pr}" y="${H - 6}" font-size="11" text-anchor="end" fill="${css("--text-3")}">${ds.at(-1).slice(2).replaceAll("-", ".")}</text></svg>
+    <div class="legend" style="margin-top:2px"><span><i style="background:${css("--text-2")}"></i>주가</span>${brokers.map(b => `<span><i class="box" style="background:${col(b)};border-radius:50%"></i>${esc(b)}</span>`).join("")}</div>`;
 }
 
 function listWithMore(ul, items, row, n, empty) {

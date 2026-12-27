@@ -265,6 +265,8 @@ def update_etf(stock_info, days=20, force_scan=False):
                 got = list(got) if got else None
                 pdf_cache[key] = got
                 new += 1
+                if new % 200 == 0:
+                    print(f"    구성종목 {new}건 계산 (이번 실행 누적 조회 {_pdf_calls}/{PDF_BUDGET})")
             else:
                 skipped += 1
                 continue
