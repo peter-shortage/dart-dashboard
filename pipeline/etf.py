@@ -89,11 +89,13 @@ def recent_etf_days(n, end=None):
     return days
 
 
-# ------------------------------------------------------------------ pykrx (로그인 필요)
+# ------------------------------------------------------------------ pykrx (KRX 정보데이터시스템)
 def _pykrx():
-    # pykrx는 import 순간 KRX_ID·KRX_PW로 로그인함. common.py에서 .env를 먼저 읽어 둠.
-    env("KRX_ID")
-    env("KRX_PW")
+    # 2026-12-25부터 KRX Data Marketplace 통계 조회에 로그인이 필요 없어졌다.
+    # KRX_ID·KRX_PW가 있으면 pykrx가 로그인하고, 없으면 로그인 없이 조회한다.
+    import os
+    if not (os.getenv("KRX_ID") and os.getenv("KRX_PW")):
+        print("  KRX 로그인 없이 조회 (2026-12-25 로그인 폐지)")
     from pykrx import stock
     return stock
 
@@ -216,6 +218,7 @@ def update_etf(stock_info, days=20, force_scan=False):
     code, name = stock_info["code"], stock_info["name"]
     print(f"\n== {name} ETF · 수급 ==")
     stock = _pykrx()
+    print("  ETF 일별 데이터 받는 중...")
 
     etf_days = recent_etf_days(days)
     if len(etf_days) < 2:
