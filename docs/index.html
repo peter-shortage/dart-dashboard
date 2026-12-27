@@ -37,7 +37,16 @@ a:hover { text-decoration: underline; }
 
 header.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .top-row { display: flex; align-items: center; gap: 12px; padding: 12px 0 8px; flex-wrap: wrap; }
-.top-row select { font: inherit; font-weight: 600; font-size: 17px; color: var(--text); background: transparent; border: 1px solid var(--line-strong); border-radius: 8px; padding: 4px 28px 4px 10px; }
+.stocks { display: flex; gap: 6px; flex-wrap: wrap; }
+.stocks a { font-size: 15px; font-weight: 600; color: var(--text-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; padding: 4px 12px; white-space: nowrap; }
+.stocks a:hover { text-decoration: none; color: var(--text); border-color: var(--text-3); }
+.stocks a[aria-current="page"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+@media (max-width: 640px) {
+  /* 휴대폰: 종목 버튼은 한 줄로 두고 옆으로 밀어서 보기 (헤더가 너무 커지지 않게) */
+  .stocks { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
+  .stocks::-webkit-scrollbar { display: none; }
+  .stocks a { flex: none; }
+}
 .quote { display: flex; align-items: baseline; gap: 8px; margin-left: auto; }
 .quote .px { font-size: 20px; font-weight: 700; }
 .quote .chg { font-weight: 600; }
@@ -129,7 +138,7 @@ footer { color: var(--text-3); font-size: 12px; padding: 24px 0 48px; }
 <header class="top">
   <div class="wrap">
     <div class="top-row">
-      <select id="pick" aria-label="종목 선택"></select>
+      <nav class="stocks" id="pick" aria-label="종목 선택"></nav>
       <span id="tags" style="color:var(--text-3);font-size:13px"></span>
       <div class="quote num"><span class="px" id="q-px"></span><span class="chg" id="q-chg"></span></div>
     </div>
@@ -338,8 +347,8 @@ async function load() {
   const index = await fetch("data/index.json", { cache: "no-cache" }).then(r => r.json());
   const want = new URLSearchParams(location.search).get("code") || index.stocks[0].code;
   const pick = $("#pick");
-  pick.innerHTML = index.stocks.map(s => `<option value="${s.code}" ${s.code === want ? "selected" : ""}>${esc(s.name)}</option>`).join("");
-  pick.onchange = () => { location.search = "?code=" + pick.value; };
+  pick.innerHTML = index.stocks.map(s =>
+    `<a href="?code=${s.code}"${s.code === want ? ' aria-current="page"' : ""}>${esc(s.name)}</a>`).join("");
   D = await fetch(`data/${want}.json`, { cache: "no-cache" }).then(r => r.json());
   A = await fetch(`data/analysis/${want}.json`, { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null);
   E = await fetch(`data/etf/${want}.json`, { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null);

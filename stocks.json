@@ -8,7 +8,8 @@
       "price_start": "2023-05-24",
       "fin_start": 2016,
       "consensus_eps_12m": 6008,
-      "consensus_note": "iM·메리츠·다올 평균, 10/28 입력"
+      "consensus_note": "iM·메리츠·다올 평균, 10/28 입력",
+      "etf": true
     },
     {
       "code": "226950",
@@ -19,6 +20,39 @@
       "fin_start": 2016,
       "consensus_eps_12m": null,
       "consensus_note": "적자 기업이라 선행 PER 미적용",
+      "etf": true
+    },
+    {
+      "code": "347850",
+      "name": "디앤디파마텍",
+      "market": "KOSDAQ",
+      "sector": "펩타이드 대사질환(MASH·비만) 신약개발",
+      "price_start": "2024-05-02",
+      "fin_start": 2023,
+      "consensus_eps_12m": null,
+      "consensus_note": "적자 기업이라 선행 PER 미적용",
+      "etf": true
+    },
+    {
+      "code": "052400",
+      "name": "코나아이",
+      "market": "KOSDAQ",
+      "sector": "핀테크 플랫폼(지역화폐)·카드 솔루션",
+      "price_start": "2016-01-04",
+      "fin_start": 2016,
+      "consensus_eps_12m": null,
+      "consensus_note": "컨센서스 미입력",
+      "etf": true
+    },
+    {
+      "code": "483650",
+      "name": "달바글로벌",
+      "market": "KOSPI",
+      "sector": "프리미엄 비건 화장품(K-뷰티)",
+      "price_start": "2025-05-22",
+      "fin_start": 2023,
+      "consensus_eps_12m": null,
+      "consensus_note": "컨센서스 미입력",
       "etf": true
     }
   ]
