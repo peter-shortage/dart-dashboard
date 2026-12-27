@@ -38,6 +38,7 @@ jobs:
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           KRX_API_KEY: ${{ secrets.KRX_API_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
           KRX_ID: ${{ secrets.KRX_ID }}        # ETF·수급(pykrx) 로그인용
           KRX_PW: ${{ secrets.KRX_PW }}
           PYTHONUTF8: "1"
