@@ -1,0 +1,21 @@
+{
+  "status": "000",
+  "message": "정상",
+  "corp_code": "00349732",
+  "corp_name": "코나아이(주)",
+  "corp_name_eng": "KONA I CO., LTD.",
+  "stock_name": "코나아이",
+  "stock_code": "052400",
+  "ceo_nm": "조정일",
+  "corp_cls": "K",
+  "jurir_no": "1101111521700",
+  "bizr_no": "1098153365",
+  "adres": "서울특별시 영등포구  은행로 3 익스콘벤처타워 8층",
+  "hm_url": "konai.com",
+  "ir_url": "https://konai.com/",
+  "phn_no": "02-2168-7500",
+  "fax_no": "02-2168-7516",
+  "induty_code": "58221",
+  "est_dt": "19980311",
+  "acc_mt": "12"
+}
