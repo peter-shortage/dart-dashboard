@@ -29,6 +29,18 @@ RESCAN_DAYS = 7  # 보유 ETF 목록은 이 기간이 지나면 다시 훑음
 # 실행 시간 제한에 걸리지 않게 나눠 받는다. 받은 결과는 data/raw/etf/pdf_종목코드.json 에 저장.
 PDF_BUDGET = int(os.getenv("ETF_PDF_BUDGET", "2500"))
 _pdf_calls = 0
+# GitHub Actions 제한 시간(120분)에 걸리면 저장 단계까지 취소돼 받은 데이터가 전부 사라진다.
+# 그래서 실행 시작 후 이 시간(분)이 지나면 ETF 조회를 멈추고, 받은 만큼 저장하고 끝낸다.
+DEADLINE_MIN = float(os.getenv("ETF_DEADLINE_MIN", "95"))
+_T0 = time.monotonic()
+
+
+def late():
+    return (time.monotonic() - _T0) / 60 > DEADLINE_MIN
+
+
+class OutOfTime(Exception):
+    """시간이 모자라 이번 실행에서는 건너뜀 (실패 아님, 다음 실행에서 이어서)."""
 _DAY_MEMO = {}  # 같은 실행 안에서 날짜별 ETF 전체 데이터 재사용 (종목이 여러 개라서)
 _PDF_MEMO = {}  # 같은 실행 안에서 (ETF, 날짜) 구성종목 재사용
 
@@ -188,6 +200,8 @@ def find_holders(stock, code, basdd, etf_rows, force=False):
     print(f"  보유 ETF 찾는 중: 국내주식형 후보 {len(cands)}개의 구성종목 확인 (몇 분 걸려요)")
     holders = []
     for i, c in enumerate(cands, 1):
+        if late():
+            raise OutOfTime("보유 ETF 찾는 중 시간이 모자라 다음 실행에서 이어서 할게요")
         df = _pdf(stock, c, basdd)
         if _pick_row(df, code) is not None:
             holders.append(c)
@@ -257,7 +271,7 @@ def update_etf(stock_info, days=20, force_scan=False):
             key = f"{h}|{basdd}"
             if key in pdf_cache:
                 got = pdf_cache[key]
-            elif _pdf_calls < PDF_BUDGET or (h, basdd) in _PDF_MEMO:
+            elif (h, basdd) in _PDF_MEMO or (_pdf_calls < PDF_BUDGET and not late()):
                 df = _pdf(stock, h, basdd)
                 if df is None:
                     continue  # 조회 실패: 저장하지 않고 다음 실행에서 다시
@@ -275,7 +289,7 @@ def update_etf(stock_info, days=20, force_scan=False):
     write_json(cache_path, pdf_cache)
     msg = f"  구성종목: 새로 {new}건 계산, 저장분 {len(pdf_cache) - new}건 사용"
     if skipped:
-        msg += f", 이번 한도 초과로 {skipped}건은 다음 실행에서 (오래된 날짜부터 비어 있음)"
+        msg += f", 이번 한도·시간 초과로 {skipped}건은 다음 실행에서 (오래된 날짜부터 비어 있음)"
     print(msg)
 
     prices = {p["date"]: p for p in load_prices(code)}

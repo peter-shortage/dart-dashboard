@@ -35,8 +35,13 @@ def warn(msg):
 def run_etf(stocks, args):
     for s in stocks:
         if s.get("etf"):
+            if etf.late():
+                print(f"\n== {s['name']} ETF · 수급 == 시간이 모자라 다음 실행에서 할게요 (받은 데이터는 저장)")
+                continue
             try:
                 etf.update_etf(s, days=args.etf_days, force_scan=args.etf_scan)
+            except etf.OutOfTime as e:
+                print(f"  {e}")
             except (Exception, SystemExit) as e:
                 # ETF·수급이 막혀도 다른 종목·데이터는 계속 진행
                 warn(f"{s['name']} ETF·수급 수집 실패: {type(e).__name__} {e}")
