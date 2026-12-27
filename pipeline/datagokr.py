@@ -19,6 +19,7 @@ CANDIDATES = [
     "service/GetStockSecuritiesInfoService/getStockPriceInfo",
 ]
 _working = None
+_down = None  # 서버에 접속 자체가 안 되면 이번 실행에서는 더 시도하지 않음(시간 낭비 방지)
 
 
 def available():
@@ -26,7 +27,8 @@ def available():
 
 
 def _call(path, params):
-    r = http_get(f"{BASE}/{path}", params=params, timeout=60)
+    # (접속 10초, 응답 60초): 접속이 안 되는 날 한 번에 몇 분씩 기다리지 않게 접속 대기를 짧게
+    r = http_get(f"{BASE}/{path}", params=params, timeout=(10, 60), tries=3)
     text = r.text.strip()
     if r.status_code != 200 or not text.startswith("{"):
         # 키 오류는 HTTP 200 + XML 로 오는 경우가 많음. 키 값은 남기지 않고 사유만.
@@ -50,7 +52,9 @@ def _call(path, params):
 
 def fetch_range(code, start, end):
     """code 의 start~end(포함) 일별 시세 행 목록."""
-    global _working
+    global _working, _down
+    if _down:
+        raise RuntimeError(f"이번 실행에서는 접속 불가로 건너뜀 ({_down})")
     params = {
         "serviceKey": os.environ["DATA_GO_KR_API_KEY"].strip(),
         "resultType": "json",
@@ -77,7 +81,11 @@ def fetch_range(code, start, end):
             return [_row(x) for x in out if str(x.get("srtnCd", "")).zfill(6) == code]
         except RuntimeError as e:
             errors.append(f"{path.split('/')[0]}: {e}")
-    raise RuntimeError(" / ".join(errors))
+    msg = " / ".join(errors)
+    # 모든 주소가 '접속 자체' 실패면 서버 쪽 문제(점검·차단)로 보고 남은 종목은 바로 KRX로 넘김
+    if errors and all(("ConnectTimeout" in e or "ConnectionError" in e) for e in errors):
+        _down = "ConnectTimeout"
+    raise RuntimeError(msg)
 
 
 def _row(x):

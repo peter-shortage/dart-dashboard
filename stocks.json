@@ -76,6 +76,17 @@
       "consensus_eps_12m": null,
       "consensus_note": "컨센서스 미입력",
       "etf": true
+    },
+    {
+      "code": "003490",
+      "name": "대한항공",
+      "market": "KOSPI",
+      "sector": "항공운송(여객·화물, 아시아나 통합)",
+      "price_start": "2017-01-02",
+      "fin_start": 2016,
+      "consensus_eps_12m": null,
+      "consensus_note": "컨센서스 미입력",
+      "etf": true
     }
   ]
 }
