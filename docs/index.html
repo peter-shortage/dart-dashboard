@@ -180,6 +180,9 @@ details.more-disc summary { cursor: pointer; color: var(--text-2); font-weight: 
 .list li { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .list li:last-child { border-bottom: 0; }
 .list .d { color: var(--text-3); font-size: 12px; flex: none; width: 82px; padding-top: 2px; }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 8px 0 4px; font-size: 13px; color: var(--text-3); }
+.pager button { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 1px solid var(--line-strong); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.pager button:disabled { color: var(--text-3); opacity: .5; cursor: default; }
 .more { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 8px 0 0; cursor: pointer; }
 .two { display: grid; grid-template-columns: 1fr; gap: 20px; }
 .two > div { min-width: 0; }
@@ -564,12 +567,12 @@ function etfSection() {
   series.extra = i => `<div style="color:var(--text-3);margin-top:2px">종가 ${nf(days[i].close)}원 · 설정·환매 ${sh(days[i].etf_creation)}</div>`;
   barChart($("#etf-chart"), lab, series, { height: 220, unit: "주" });
 
-  $("#etf-holders").innerHTML = `<tr><th>ETF</th><th>유형</th><th>편입 비중</th><th>보유 주식</th><th>상장주식 대비</th><th>순자산</th><th>${E.days}일 보유 변화</th><th>그중 설정·환매</th></tr>` +
-    E.holders.map(h => `<tr><td>${esc(h.etf_name)}<span class="tag">${esc(h.etf_code)}</span></td><td>${esc(h.kind)}</td><td>${h.weight == null ? "-" : nf(h.weight, 2) + "%"}</td><td>${nf(h.hold_shares)}</td><td>${h.pct_of_listed == null ? "-" : nf(h.pct_of_listed, 2) + "%"}</td><td>${bigWon(h.net_asset)}</td><td>${shC(h.change_shares)}</td><td>${shC(h.creation_shares)}</td></tr>`).join("");
+  pagedTable($("#etf-holders"), `<tr><th>ETF</th><th>유형</th><th>편입 비중</th><th>보유 주식</th><th>상장주식 대비</th><th>순자산</th><th>${E.days}일 보유 변화</th><th>그중 설정·환매</th></tr>`,
+    E.holders.map(h => `<tr><td>${esc(h.etf_name)}<span class="tag">${esc(h.etf_code)}</span></td><td>${esc(h.kind)}</td><td>${h.weight == null ? "-" : nf(h.weight, 2) + "%"}</td><td>${nf(h.hold_shares)}</td><td>${h.pct_of_listed == null ? "-" : nf(h.pct_of_listed, 2) + "%"}</td><td>${bigWon(h.net_asset)}</td><td>${shC(h.change_shares)}</td><td>${shC(h.creation_shares)}</td></tr>`), 10);
 
   const iv = (r, k) => r.investors?.[k] == null ? "-" : shC(r.investors[k]).replace("주", "");
-  $("#etf-daily").innerHTML = `<tr><th>날짜</th><th>종가</th><th>ETF 설정·환매</th><th>ETF 리밸런싱</th><th>ETF 합계</th><th>기관</th><th>금융투자</th><th>투신</th><th>사모</th><th>연기금</th><th>외국인</th><th>개인</th><th>기타법인</th></tr>` +
-    days.slice().reverse().map(r => `<tr><td>${r.date.replaceAll("-", ".")}</td><td>${nf(r.close)}</td><td>${shC(r.etf_creation).replace("주", "")}</td><td>${shC(r.etf_rebal).replace("주", "")}</td><td><b>${shC(r.etf_net).replace("주", "")}</b></td><td>${iv(r, "기관합계")}</td><td>${iv(r, "금융투자")}</td><td>${iv(r, "투신")}</td><td>${iv(r, "사모")}</td><td>${iv(r, "연기금")}</td><td>${iv(r, "외국인합계")}</td><td>${iv(r, "개인")}</td><td>${iv(r, "기타법인")}</td></tr>`).join("");
+  pagedTable($("#etf-daily"), `<tr><th>날짜</th><th>종가</th><th>ETF 설정·환매</th><th>ETF 리밸런싱</th><th>ETF 합계</th><th>기관</th><th>금융투자</th><th>투신</th><th>사모</th><th>연기금</th><th>외국인</th><th>개인</th><th>기타법인</th></tr>`,
+    days.slice().reverse().map(r => `<tr><td>${r.date.replaceAll("-", ".")}</td><td>${nf(r.close)}</td><td>${shC(r.etf_creation).replace("주", "")}</td><td>${shC(r.etf_rebal).replace("주", "")}</td><td><b>${shC(r.etf_net).replace("주", "")}</b></td><td>${iv(r, "기관합계")}</td><td>${iv(r, "금융투자")}</td><td>${iv(r, "투신")}</td><td>${iv(r, "사모")}</td><td>${iv(r, "연기금")}</td><td>${iv(r, "외국인합계")}</td><td>${iv(r, "개인")}</td><td>${iv(r, "기타법인")}</td></tr>`), 10);
   etfFlow();
 }
 
@@ -809,6 +812,20 @@ function tpChart(el, reps, C) {
     <text x="${pl}" y="${H - 6}" font-size="11" fill="${css("--text-3")}">${ds[0].slice(2).replaceAll("-", ".")}</text>
     <text x="${W - pr}" y="${H - 6}" font-size="11" text-anchor="end" fill="${css("--text-3")}">${ds.at(-1).slice(2).replaceAll("-", ".")}</text></svg>
     <div class="legend" style="margin-top:2px"><span><i style="background:${css("--text-2")}"></i>주가</span>${brokers.map(b => `<span><i class="box" style="background:${col(b)};border-radius:50%"></i>${esc(b)}</span>`).join("")}</div>`;
+}
+
+// 긴 표를 한 페이지에 n줄씩 나눠 보여줌 (이전·다음 버튼)
+function pagedTable(tbl, head, rows, per = 10) {
+  let pg = 0; const pages = Math.max(1, Math.ceil(rows.length / per));
+  const wrap = tbl.parentElement;
+  let nav = wrap.nextElementSibling;
+  if (!nav || !nav.classList.contains("pager")) { nav = document.createElement("div"); nav.className = "pager"; wrap.after(nav); }
+  const draw = () => {
+    tbl.innerHTML = head + rows.slice(pg * per, pg * per + per).join("");
+    nav.innerHTML = pages < 2 ? "" : `<button data-p="-1" ${pg ? "" : "disabled"}>‹ 이전</button><span>${pg + 1} / ${pages} 페이지 · 총 ${rows.length}개</span><button data-p="1" ${pg < pages - 1 ? "" : "disabled"}>다음 ›</button>`;
+    nav.querySelectorAll("button").forEach(b => b.onclick = () => { pg = Math.min(pages - 1, Math.max(0, pg + +b.dataset.p)); draw(); });
+  };
+  draw();
 }
 
 function listWithMore(ul, items, row, n, empty) {
