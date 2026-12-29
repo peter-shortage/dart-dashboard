@@ -1,77 +1,85 @@
 {
-  "updated_at": "2026-12-29 05:24",
+  "updated_at": "2026-12-29 13:50",
   "stocks": [
     {
       "code": "420770",
       "name": "기가비스",
       "sector": "반도체 기판 검사장비",
-      "price": 86700.0,
-      "change_pct": -1.03,
-      "mktcap": 1098988218600.0
+      "price": 84000.0,
+      "change_pct": -3.11,
+      "mktcap": 1064763672000.0
     },
     {
       "code": "226950",
       "name": "올릭스",
       "sector": "RNAi(siRNA) 플랫폼 신약개발",
-      "price": 106600.0,
-      "change_pct": 0.09,
-      "mktcap": 2438742352800.0
+      "price": 110100.0,
+      "change_pct": 3.28,
+      "mktcap": 2518813630800.0
     },
     {
       "code": "347850",
       "name": "디앤디파마텍",
       "sector": "펩타이드 대사질환(MASH·비만) 신약개발",
-      "price": 37100.0,
-      "change_pct": -5.96,
-      "mktcap": 1706903811900.0
+      "price": 35850.0,
+      "change_pct": -3.37,
+      "mktcap": 1649393575650.0
     },
     {
       "code": "052400",
       "name": "코나아이",
       "sector": "핀테크 플랫폼(지역화폐)·카드 솔루션",
-      "price": 31000.0,
-      "change_pct": -0.96,
-      "mktcap": 660999236000.0
+      "price": 30700.0,
+      "change_pct": -0.97,
+      "mktcap": 654602469200.0
     },
     {
       "code": "483650",
       "name": "달바글로벌",
       "sector": "프리미엄 비건 화장품(K-뷰티)",
-      "price": 126800.0,
-      "change_pct": -10.26,
-      "mktcap": 1589839322000.0
+      "price": 122900.0,
+      "change_pct": -3.08,
+      "mktcap": 1540940478500.0
     },
     {
       "code": "204620",
       "name": "글로벌텍스프리",
       "sector": "외국인 관광객 택스리펀드(부가세 환급)",
-      "price": 6250.0,
-      "change_pct": 2.29,
-      "mktcap": 439270812500.0
+      "price": 6150.0,
+      "change_pct": -1.6,
+      "mktcap": 432242479500.0
     },
     {
       "code": "189300",
       "name": "인텔리안테크",
       "sector": "위성통신 안테나(LEO 게이트웨이·방산)",
-      "price": 70100.0,
-      "change_pct": -0.28,
-      "mktcap": 752698539700.0
+      "price": 72200.0,
+      "change_pct": 3.0,
+      "mktcap": 775247283400.0
     },
     {
       "code": "003490",
       "name": "대한항공",
       "sector": "항공운송(여객·화물, 아시아나 통합)",
-      "price": 29500.0,
-      "change_pct": -1.01,
-      "mktcap": 10862507965500.0
+      "price": 29450.0,
+      "change_pct": -0.17,
+      "mktcap": 10844096935050.0
     },
     {
       "code": "052710",
       "name": "아모텍",
       "sector": "MLCC(AI 데이터센터·전장)·BLDC 모터·안테나",
-      "price": 13510.0,
-      "change_pct": 1.58,
-      "mktcap": 252377608000.0
+      "price": 12740.0,
+      "change_pct": -5.7,
+      "mktcap": 237993392000.0
+    },
+    {
+      "code": "101490",
+      "name": "에스앤에스텍",
+      "sector": "블랭크마스크(반도체 DUV·EUV, 디스플레이)·EUV 펠리클",
+      "price": 33000.0,
+      "change_pct": 1.54,
+      "mktcap": 703568382000.0
     }
   ]
 }
