@@ -4,6 +4,17 @@
     "corp_name": "아모텍",
     "stock_code": "052710",
     "corp_cls": "K",
+    "report_nm": "주식등의대량보유상황보고서(일반)",
+    "rcept_no": "20261230000500",
+    "flr_nm": "김병규",
+    "rcept_dt": "20261230",
+    "rm": ""
+  },
+  {
+    "corp_code": "00298447",
+    "corp_name": "아모텍",
+    "stock_code": "052710",
+    "corp_cls": "K",
     "report_nm": "주주명부폐쇄기간또는기준일설정              ",
     "rcept_no": "20261215900602",
     "flr_nm": "아모텍",
